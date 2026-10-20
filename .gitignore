@@ -1,0 +1,11 @@
+# Données et base DuckDB (inclut le .wal)
+/data/
+*.duckdb*
+
+# Environnement virtuel
+/venv/
+.venv/
+
+# Cache Python
+__pycache__/
+*.pyc
