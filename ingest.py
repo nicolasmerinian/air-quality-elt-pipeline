@@ -8,39 +8,48 @@ from datetime import date, timedelta
 # pas encore déposé ou complet sur le serveur de l'INERIS.
 date_cible = date.today() - timedelta(days=1)
 annee = date_cible.year
-nom_fichier = f"FR_E2_{date_cible}.csv"
-url = f"https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel/{annee}/{nom_fichier}"
+
+# Noms de fichiers
+nom_csv = f"FR_E2_{date_cible}.csv"
+nom_parquet = f"FR_E2_{date_cible}.parquet"
+url = f"https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel/{annee}/{nom_csv}"
 
 # --- 2. Préparation des dossiers ---
 # On crée un sous-dossier 'data/raw' pour stocker le CSV brut
 os.makedirs("data/raw", exist_ok=True)
-chemin_csv = f"data/raw/{nom_fichier}"
+os.makedirs("data/parquet", exist_ok=True) # Nouveau : le dossier Data Lake
 
-# --- 3. Téléchargement du CSV (Le "E" de ELT) ---
-print(f"📡 Téléchargement depuis : {url}...")
+chemin_csv = f"data/raw/{nom_csv}"
+chemin_parquet = f"data/parquet/{nom_parquet}"
+
+# --- 3. Téléchargement du CSV ---
+print(f"📡 Téléchargement du CSV depuis : {url}...")
 reponse = requests.get(url)
-reponse.raise_for_status() # Stoppe le script et lève une erreur si le fichier n'existe pas (Erreur 404)
+reponse.raise_for_status()
 
 with open(chemin_csv, "wb") as f:
     f.write(reponse.content)
-print(f"✅ Fichier téléchargé et sauvegardé sous : {chemin_csv}")
+print(f"✅ CSV sauvegardé sous : {chemin_csv}")
 
-# --- 4. Chargement dans DuckDB (Le "L" de ELT) ---
-print("🦆 Chargement des données dans DuckDB...")
+# --- 4. Conversion en Parquet avec DuckDB ---
+print("🦆 Conversion en Parquet optimisé...")
 
-# Connexion à DuckDB. Si le fichier 'ineris.duckdb' n'existe pas, il le crée.
-con = duckdb.connect("ineris.duckdb")
+# On utilise une base en mémoire temporaire
+con = duckdb.connect(database=':memory:')
 
-# On demande à DuckDB de lire le CSV et de créer une table 'raw_air_quality'.
-# "CREATE OR REPLACE" permet de relancer le script à l'infini pour tester, 
-# sans que cela ne génère d'erreur si la table existe déjà.
+# On demande à DuckDB de lire le CSV et de l'exporter directement en Parquet
 con.sql(f"""
-    CREATE OR REPLACE TABLE raw_air_quality AS 
-    SELECT * FROM read_csv_auto('{chemin_csv}');
+    COPY (SELECT * FROM read_csv_auto('{chemin_csv}')) 
+    TO '{chemin_parquet}' (FORMAT PARQUET);
 """)
+print(f"✅ Fichier Parquet créé sous : {chemin_parquet}")
 
-# Petit test pour vérifier que les données sont bien là
-nb_lignes = con.sql("SELECT COUNT(*) FROM raw_air_quality").fetchone()[0]
-print(f"🎉 Succès ! La table 'raw_air_quality' contient maintenant {nb_lignes} lignes.")
+# Suppression du CSV brut ici pour gagner de la place
+os.remove(chemin_csv)
+
+# --- 5. Vérification du Data Lake ---
+# On interroge directement le dossier contenant tous les potentiels fichiers Parquet
+nb_lignes = con.sql("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
+print(f"🎉 Succès ! Le dossier 'data/parquet' contient un total de {nb_lignes} lignes.")
 
 con.close()
