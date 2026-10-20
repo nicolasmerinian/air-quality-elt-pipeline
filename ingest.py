@@ -1,55 +1,72 @@
 import os
 import requests
-import duckdb
 from datetime import date, timedelta
+from prefect import flow, task
+import duckdb
 
-# --- 1. Paramétrage dynamique de la date ---
-# On prend la date d'hier (J-1) car le fichier du jour même n'est peut-être 
-# pas encore déposé ou complet sur le serveur de l'INERIS.
-date_cible = date.today() - timedelta(days=1)
-annee = date_cible.year
+@task(retries=3, retry_delay_seconds=10, description="Télécharge le CSV brut depuis data.gouv")
+def telecharger_csv(date_cible: date) -> str:
+    # --- 1. Paramétrage dynamique de la date ---
+    # On prend la date d'hier (J-1) car le fichier du jour même n'est peut-être 
+    # pas encore déposé ou complet sur le serveur de l'INERIS.
+    annee = date_cible.year
+    nom_csv = f"FR_E2_{date_cible}.csv"
+    url = f"https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel/{annee}/{nom_csv}"
 
-# Noms de fichiers
-nom_csv = f"FR_E2_{date_cible}.csv"
-nom_parquet = f"FR_E2_{date_cible}.parquet"
-url = f"https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel/{annee}/{nom_csv}"
+    # --- 2. Préparation des dossiers ---
+    # On crée un sous-dossier 'data/raw' pour stocker le CSV brut
+    os.makedirs("data/raw", exist_ok=True)
+    chemin_csv = f"data/raw/{nom_csv}"
 
-# --- 2. Préparation des dossiers ---
-# On crée un sous-dossier 'data/raw' pour stocker le CSV brut
-os.makedirs("data/raw", exist_ok=True)
-os.makedirs("data/parquet", exist_ok=True) # Nouveau : le dossier Data Lake
+    # --- 3. Téléchargement du CSV ---
+    print(f"Récupération de {url}...")
+    reponse = requests.get(url, timeout=30)
+    reponse.raise_for_status()
+    
+    with open(chemin_csv, "wb") as f:
+        f.write(reponse.content)
+    print(f"CSV sauvegardé sous : {chemin_csv}")
+        
+    return chemin_csv
 
-chemin_csv = f"data/raw/{nom_csv}"
-chemin_parquet = f"data/parquet/{nom_parquet}"
+@task(description="Convertit le CSV en Parquet avec DuckDB")
+def convertir_vers_parquet(chemin_csv: str, date_cible: date) -> str:
+    os.makedirs("data/parquet", exist_ok=True)
+    chemin_parquet = f"data/parquet/FR_E2_{date_cible}.parquet"
 
-# --- 3. Téléchargement du CSV ---
-print(f"📡 Téléchargement du CSV depuis : {url}...")
-reponse = requests.get(url)
-reponse.raise_for_status()
+    print("Conversion en Parquet optimisé...")
+    con = duckdb.connect(database=":memory:")
 
-with open(chemin_csv, "wb") as f:
-    f.write(reponse.content)
-print(f"✅ CSV sauvegardé sous : {chemin_csv}")
+    # On utilise une base en mémoire temporaire
+    con.sql(f"""
+        COPY (SELECT * FROM read_csv_auto('{chemin_csv}')) 
+        TO '{chemin_parquet}' (FORMAT PARQUET);
+    """)
+    con.close()
+    
+    return chemin_parquet
 
-# --- 4. Conversion en Parquet avec DuckDB ---
-print("🦆 Conversion en Parquet optimisé...")
+@flow(name="Ingestion Qualite Air", log_prints=True)
+def flow_ingestion_air(date_voulue: str | None = None):
+    # Gestion dynamique de la date (J-1 par défaut ou date imposée au format YYYY-MM-DD)
+    if date_voulue:
+        date_cible = date.fromisoformat(date_voulue)
+    else:
+        date_cible = date.today() - timedelta(days=1)
+        
+    print(f"🚀 Début de l'ingestion pour le {date_cible}")
+    
+    # Exécution des tâches
+    fichier_csv = telecharger_csv(date_cible)
+    fichier_parquet = convertir_vers_parquet(fichier_csv, date_cible)
+    
+    # Vérification rapide
+    con = duckdb.connect(database=":memory:")
+    total = con.sql("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
+    con.close()
+    
+    print(f"Ingestion terminée. Fichier généré : {fichier_parquet}")
+    print(f"Volume total dans data/parquet : {total} lignes.")
 
-# On utilise une base en mémoire temporaire
-con = duckdb.connect(database=':memory:')
-
-# On demande à DuckDB de lire le CSV et de l'exporter directement en Parquet
-con.sql(f"""
-    COPY (SELECT * FROM read_csv_auto('{chemin_csv}')) 
-    TO '{chemin_parquet}' (FORMAT PARQUET);
-""")
-print(f"✅ Fichier Parquet créé sous : {chemin_parquet}")
-
-# Suppression du CSV brut ici pour gagner de la place
-os.remove(chemin_csv)
-
-# --- 5. Vérification du Data Lake ---
-# On interroge directement le dossier contenant tous les potentiels fichiers Parquet
-nb_lignes = con.sql("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
-print(f"🎉 Succès ! Le dossier 'data/parquet' contient un total de {nb_lignes} lignes.")
-
-con.close()
+if __name__ == "__main__":
+    flow_ingestion_air()
