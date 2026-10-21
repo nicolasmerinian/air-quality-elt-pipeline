@@ -9,3 +9,10 @@
 # Cache Python
 __pycache__/
 *.pyc
+
+# dbt generated files and local state
+**/target/
+**/dbt_packages/
+**/logs/
+*.log
+**/.user.yml

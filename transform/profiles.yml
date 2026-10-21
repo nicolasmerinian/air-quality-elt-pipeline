@@ -3,5 +3,5 @@ transform:
   outputs:
     dev:
       type: duckdb
-      path: "../analytics.duckdb"
+      path: "./analytics.duckdb"
       threads: 4
