@@ -69,4 +69,12 @@ def flow_ingestion_air(date_voulue: str | None = None):
     print(f"Volume total dans data/parquet : {total} lignes.")
 
 if __name__ == "__main__":
-    flow_ingestion_air()
+    # .serve() enregistre le déploiement et écoute les déclenchements
+    flow_ingestion_air.serve(
+        name="ingestion-quotidienne-air",
+        cron="0 * * * *",  # Exécute toutes les heures à la minute 0
+        # interval=300,
+        # interval=timedelta(minutes=5),
+        tags=["ineris", "qualite-air"],
+        description="Ingestion quotidienne des données de qualité de l'air INERIS.",
+    )
