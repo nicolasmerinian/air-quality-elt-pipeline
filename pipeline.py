@@ -1,10 +1,16 @@
 import os
+import subprocess
 import requests
+from pathlib import Path
 from datetime import date, timedelta
 from prefect import flow, task
 import duckdb
 
-@task(retries=3, retry_delay_seconds=10, description="Télécharge le CSV brut depuis data.gouv")
+@task(
+    retries=3, 
+    retry_delay_seconds=10, 
+    description="Télécharge le CSV brut depuis data.gouv"
+)
 def telecharger_csv(date_cible: date) -> str:
     # --- 1. Paramétrage dynamique de la date ---
     # On prend la date d'hier (J-1) car le fichier du jour même n'est peut-être 
@@ -46,19 +52,40 @@ def convertir_vers_parquet(chemin_csv: str, date_cible: date) -> str:
     
     return chemin_parquet
 
-@flow(name="Ingestion Qualite Air", log_prints=True)
-def flow_ingestion_air(date_voulue: str | None = None):
+@task(description="Exécute les transformations et les tests dbt")
+def executer_dbt():
+    dossier_transform = Path(__file__).parent / "transform"
+    print("Lancement de dbt build (modèles + tests)...")
+
+    # check=True lève une exception si un test ou un modèle échoue,
+    # ce qui permet à Prefect de marquer la tâche comme FAILED.
+    subprocess.run(
+        ["dbt", "build", "--profiles-dir", "."],
+        cwd=dossier_transform,
+        check=True,
+    )
+    print("Modèles et tests dbt validés.")
+
+@flow(
+    name="Pipeline ELT Qualité Air", 
+    description="Pipeline ELT quotidien: Ingestion  des CSV, conversion en Parquet, transformation et validation des données de qualité de l'air INERIS.",
+    log_prints=True
+)
+def flow_elt_air(date_voulue: str | None = None):
     # Gestion dynamique de la date (J-1 par défaut ou date imposée au format YYYY-MM-DD)
     if date_voulue:
         date_cible = date.fromisoformat(date_voulue)
     else:
         date_cible = date.today() - timedelta(days=1)
         
-    print(f"🚀 Début de l'ingestion pour le {date_cible}")
+    print(f"Début de l'ingestion pour le {date_cible}")
     
-    # Exécution des tâches
+    # Ingestion
     fichier_csv = telecharger_csv(date_cible)
     fichier_parquet = convertir_vers_parquet(fichier_csv, date_cible)
+
+    # Transformations & Qualité
+    executer_dbt()
     
     # Vérification rapide
     con = duckdb.connect(database=":memory:")
@@ -70,11 +97,11 @@ def flow_ingestion_air(date_voulue: str | None = None):
 
 if __name__ == "__main__":
     # .serve() enregistre le déploiement et écoute les déclenchements
-    flow_ingestion_air.serve(
+    flow_elt_air.serve(
         name="ingestion-quotidienne-air",
         cron="0 * * * *",  # Exécute toutes les heures à la minute 0
         # interval=300,
         # interval=timedelta(minutes=5),
         tags=["ineris", "qualite-air"],
-        description="Ingestion quotidienne des données de qualité de l'air INERIS.",
+        description="Pipeline ELT quotidien: Ingestion  des CSV, conversion en Parquet, transformation et validation des données de qualité de l'air INERIS.",
     )
