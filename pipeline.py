@@ -99,7 +99,7 @@ if __name__ == "__main__":
     # .serve() enregistre le déploiement et écoute les déclenchements
     flow_elt_air.serve(
         name="ingestion-quotidienne-air",
-        cron="0 * * * *",  # Exécute toutes les heures à la minute 0
+        cron="0 6 * * *",  # Exécute tous les jours à 6h du matin (UTC)
         # interval=300,
         # interval=timedelta(minutes=5),
         tags=["ineris", "qualite-air"],
