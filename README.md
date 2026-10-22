@@ -29,7 +29,7 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 
 ## Structure du dépôt
 
-```text
+```bash
 .
 ├── data/
 │   ├── parquet/                  # Data Lake local (fichiers quotidiens .parquet)
@@ -50,3 +50,136 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 ├── analytics.duckdb              # Base de données analytique générée par dbt
 ├── pipeline.py                   # Flow d'orchestration Prefect
 └── README.md
+```
+
+---
+
+## Prérequis
+* Python 3.10 ou supérieur
+* Git
+
+---
+
+## Installation
+1. Cloner le dépôt :
+
+```Bash
+git clone https://github.com/nicolasmerinian/air-quality-elt-pipeline.git
+
+cd air-quality-elt-pipeline
+```
+
+2. Créer et activer un environnement virtuel :
+
+```Bash
+python -m venv venv
+
+# Sur Linux / macOS :
+source venv/bin/activate
+
+# Sur Windows :
+venv\Scripts\activate
+```
+
+3. Installer les dépendances :
+
+```Bash
+pip install requests duckdb prefect dbt-duckdb
+```
+
+---
+
+## Utilisation
+
+1. Exécuter le pipeline manuellement (run immédiat)
+
+Pour ingérer la journée d'hier et compiler tous les modèles et tests :
+
+```Bash
+python -c "from pipeline import pipeline_complet; pipeline_complet()"
+```
+
+Pour rattraper une date historique spécifique (backfill) :
+
+```Bash
+python -c "from pipeline import pipeline_complet; pipeline_complet('2026-10-15')"
+```
+
+2. Lancer la planification quotidienne (Production locale)
+Dans un premier terminal, démarrer l'interface Prefect :
+
+```Bash
+prefect server start
+```
+
+Le tableau de bord est accessible sur http://127.0.0.1:4200.
+
+Dans un second terminal, lancer le processus d'écoute planifié :
+
+```Bash
+python pipeline.py
+```
+
+Le flow s'exécutera automatiquement chaque matin à 06h00.
+
+---
+
+## Commandes dbt
+Pour exécuter uniquement la couche de transformation et les tests :
+
+```Bash
+cd transform
+
+# Compiler les modèles et créer les tables dans DuckDB
+dbt run --profiles-dir .
+
+# Exécuter les tests de qualité de données
+dbt test --profiles-dir .
+
+# Exécuter modèles et tests d'un bloc
+dbt build --profiles-dir .
+```
+---
+
+## Générer et ouvrir la documentation interactive avec le graphe de lignage
+
+```Bash
+dbt docs generate --profiles-dir .
+dbt docs serve --profiles-dir .
+```
+
+---
+
+## Interroger les données finales
+
+La table mart peut être requêtée directement en Python ou via la CLI DuckDB :
+
+```Python
+import duckdb
+
+con = duckdb.connect("transform/analytics.duckdb")
+df = con.sql("""
+    SELECT 
+        date_mesure,
+        nom_site,
+        polluant,
+        concentration_moyenne,
+        concentration_max,
+        unite_mesure
+    FROM mart_daily_pollution
+    ORDER BY concentration_moyenne DESC
+    LIMIT 10
+""").df()
+
+print(df)
+```
+
+---
+
+## Source des données
+
+**Diffuseur** : Laboratoire Central de Surveillance de la Qualité de l'Air (LCSQA) / INERIS.
+
+**Licence** : Licence Ouverte / Open Licence 2.0.
+
+**Flux** : Fichiers journaliers de concentrations horaires réglementées en temps réel (data.gouv.fr).
