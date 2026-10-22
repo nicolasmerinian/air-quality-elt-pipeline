@@ -10,7 +10,7 @@ select
     code_site,
     nom_site,
     nom_zas,
-    type_influence,
+    type_influence, -- Fond = pollution générale ambiante, Trafic = pollution liée au trafic routier, Industriel = pollution liée à une activité industrielle, Non renseigné
     polluant,
     unite_mesure,
 

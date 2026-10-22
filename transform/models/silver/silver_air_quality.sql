@@ -14,8 +14,9 @@ cleaned as (
         coalesce(nom_zas, 'Non renseigné') as nom_zas,
         code_site,
         coalesce(nom_site, 'Non renseigné') as nom_site,
-        coalesce(type_implantation, 'Non renseigné') as type_implantation,
-        coalesce(type_influence, 'Non renseigné') as type_influence,
+        coalesce(type_implantation, 'Non renseigné') as type_implantation, -- Urbaine / Périurbaine / Rurale nationale / Rurale près des villes / Rurale régionale / Non renseigné
+        coalesce(type_influence, 'Non renseigné') as type_influence, -- Fond = pollution générale ambiante, Trafic = pollution liée au trafic routier, Industriel = pollution liée à une activité industrielle, Non renseigné
+    
         
         -- Mesure
         polluant,

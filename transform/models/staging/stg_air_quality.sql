@@ -17,7 +17,7 @@ select
     "code site" as code_site,
     "nom site" as nom_site,
     "type d'implantation" as type_implantation, -- Urbaine / Périurbaine / Rurale nationale / Rurale près des villes / Rurale régionale
-    "type d'influence" as type_influence, -- Fond = pollution géénrale ambiante, Trafic = pollution liée au trafic routier, Industriel = pollution liée à une activité industrielle
+    "type d'influence" as type_influence, -- Fond = pollution générale ambiante, Trafic = pollution liée au trafic routier, Industriel = pollution liée à une activité industrielle
     
     -- Mesure et polluant
     "Polluant" as polluant,

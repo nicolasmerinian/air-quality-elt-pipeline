@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: silver_air_quality
+    description: "Données nettoyées, dédupliquées et filtrées sur la validité."
+    columns:
+      - name: date_debut
+        tests:
+          - not_null
+      - name: code_site
+        tests:
+          - not_null
+      - name: polluant
+        tests:
+          - not_null
+      - name: valeur
+        tests:
+          - not_null
+
+  - name: mart_daily_pollution
+    description: "Agrégations journalières par station et par polluant."
+    columns:
+      - name: date_mesure
+        tests:
+          - not_null
+      - name: concentration_moyenne
+        tests:
+          - not_null
+      - name: nombre_mesures_horaires
+        tests:
+          - not_null
+      - name: type_influence
+        tests:
+          - accepted_values:
+              values: ['Fond', 'Industrielle', 'Trafic', 'Non renseigné']
