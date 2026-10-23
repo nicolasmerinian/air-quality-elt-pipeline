@@ -59,9 +59,20 @@ df_filtre = df[(df['polluant'] == polluant_selectionne) & (df['type_influence'] 
 concentration_moyenne_globale = df_filtre['concentration_moyenne'].mean()
 concentration_maximale_globale = df_filtre['concentration_max'].max()
 nb_stations = df_filtre['code_site'].nunique()
+unite = df_filtre['unite_mesure'].iloc[0] if not df_filtre.empty else "µg/m³"
 
 st.metric("Polluant sélectionné", polluant_selectionne)
 st.metric("Type d'influence sélectionné", influence_selectionnee)
-st.metric("Concentration moyenne globale du polluant sélectionné", f"{concentration_moyenne_globale:.2f}")
-st.metric("Concentration maximale globale du polluant sélectionné", f"{concentration_maximale_globale:.2f}")
-st.metric("Nombre de stations de mesure actives", f"{nb_stations}")
+
+col1, col2, col3 = st.columns(3)
+with col1:
+    st.metric("Concentration moyenne globale du polluant sélectionné", f"{concentration_moyenne_globale:.2f} {unite}")
+
+with col2:
+    st.metric("Concentration maximale globale du polluant sélectionné", f"{concentration_maximale_globale:.2f} {unite}")
+
+with col3:
+    st.metric("Nombre de stations de mesure actives", f"{nb_stations}")
+
+
+
