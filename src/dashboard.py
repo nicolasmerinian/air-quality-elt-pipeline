@@ -48,21 +48,31 @@ if df.empty:
 # Affiche un résumé des données pour le débogage
 # st.write(df)
 
+# --- Sidebar ---
+st.sidebar.header("Filtres")
+
 liste_polluants = df['polluant'].dropna().unique().tolist()
-polluant_selectionne = liste_polluants[0] # On sélectionne le premier polluant par défaut
+# polluant_selectionne = liste_polluants[0] # On sélectionne le premier polluant par défaut
 
 liste_influences = df['type_influence'].dropna().unique().tolist()
-influence_selectionnee = liste_influences[0] # On sélectionne le premier type d'influence par défaut
+# influence_selectionnee = liste_influences[0] # On sélectionne le premier type d'influence par défaut
 
-df_filtre = df[(df['polluant'] == polluant_selectionne) & (df['type_influence'] == influence_selectionnee)]
+polluant_selectionne = st.sidebar.selectbox("Sélectionner un polluant:", sorted(liste_polluants))
+influence_selectionnee = st.sidebar.multiselect(
+    "Sélectionner un type d'influence:", 
+    sorted(liste_influences), 
+    default=liste_influences
+)
+
+df_filtre = df[
+    (df['polluant'] == polluant_selectionne) & 
+    (df['type_influence'].isin(influence_selectionnee))
+]
 
 concentration_moyenne_globale = df_filtre['concentration_moyenne'].mean()
 concentration_maximale_globale = df_filtre['concentration_max'].max()
 nb_stations = df_filtre['code_site'].nunique()
 unite = df_filtre['unite_mesure'].iloc[0] if not df_filtre.empty else "µg/m³"
-
-st.metric("Polluant sélectionné", polluant_selectionne)
-st.metric("Type d'influence sélectionné", influence_selectionnee)
 
 col1, col2, col3 = st.columns(3)
 with col1:
