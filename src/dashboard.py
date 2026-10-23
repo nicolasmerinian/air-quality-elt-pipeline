@@ -13,9 +13,10 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🌬️ Tableau de bord - Qualité de l'Air")
+st.title("🌬️ Qualité de l'Air")
 st.markdown("Données quotidiennes issues des capteurs de l'INERIS (LCSQA)")
 
+st.divider()
 
 # --- Chargement des données (avec Cache) ---
 # Le cache évite de requêter DuckDB à chaque fois que l'utilisateur clique sur un filtre
@@ -69,6 +70,7 @@ df_filtre = df[
     (df['type_influence'].isin(influence_selectionnee))
 ]
 
+# --- Affichage des métriques globales ---
 concentration_moyenne_globale = df_filtre['concentration_moyenne'].mean()
 concentration_maximale_globale = df_filtre['concentration_max'].max()
 nb_stations = df_filtre['code_site'].nunique()
@@ -84,5 +86,38 @@ with col2:
 with col3:
     st.metric("Nombre de stations de mesure actives", f"{nb_stations}")
 
+st.divider()
 
+# --- Graphiques ---
+graph1, graph2 = st.columns(2)
+# Graphique 1: Évolution de la concentration moyenne par date
+with graph1:
+    st.markdown(f"**Évolution de la concentration moyenne de {polluant_selectionne} par date**")
+    df_trend = df_filtre.groupby(['date_mesure', 'type_influence'])['concentration_moyenne'].mean().reset_index()
+    fig1 = px.line(
+        df_trend,
+        x='date_mesure',
+        y='concentration_moyenne',
+        color="type_influence",
+        markers=True,
+        labels={'date_mesure': 'Date', 'concentration_moyenne': f'Concentration moyenne ({unite})'},
+    )
+    st.plotly_chart(fig1)
 
+with graph2:
+    st.markdown("**Top 10 des stations avec la concentration moyenne la plus élevée**")
+    # Regrouper par station sur la période filtrée
+    df_top10 = df_filtre.groupby(['nom_site', 'nom_zas'])['concentration_moyenne'].mean().reset_index()
+    df_top10 = df_top10.sort_values(by="concentration_moyenne", ascending=False).head(10)
+
+    fig_bar = px.bar(
+        df_top10, 
+        x="concentration_moyenne", 
+        y="nom_site", 
+        orientation='h',
+        color="concentration_moyenne",
+        color_continuous_scale="Reds",
+        labels={"concentration_moyenne": f"Concentration ({unite})", "nom_site": "Station"}
+    )
+    fig_bar.update_layout(yaxis={'categoryorder':'total ascending'})
+    st.plotly_chart(fig_bar, use_container_width=True)
