@@ -1,10 +1,12 @@
 import streamlit as st
 import duckdb
 import pandas as pd
+import plotly.express as px
 
 con = duckdb.connect("analytics.duckdb", read_only=True)
 
-# --- 1. Configuration de la page ---
+
+# --- Configuration de la page ---
 st.set_page_config(
     page_title="Qualité de l'Air - INERIS",
     page_icon="🌬️",
@@ -14,7 +16,8 @@ st.set_page_config(
 st.title("🌬️ Tableau de bord - Qualité de l'Air")
 st.markdown("Données quotidiennes issues des capteurs de l'INERIS (LCSQA)")
 
-# --- 2. Chargement des données (avec Cache) ---
+
+# --- Chargement des données (avec Cache) ---
 # Le cache évite de requêter DuckDB à chaque fois que l'utilisateur clique sur un filtre
 @st.cache_data(ttl=3600)
 def charger_donnees():
@@ -42,4 +45,23 @@ if df.empty:
     st.warning("Aucune donnée n'a été trouvée. As-tu bien exécuté le pipeline dbt ?")
     st.stop()
 
-st.write(df)  # Affiche un résumé des données pour le débogage
+# Affiche un résumé des données pour le débogage
+# st.write(df)
+
+liste_polluants = df['polluant'].dropna().unique().tolist()
+polluant_selectionne = liste_polluants[0] # On sélectionne le premier polluant par défaut
+
+liste_influences = df['type_influence'].dropna().unique().tolist()
+influence_selectionnee = liste_influences[0] # On sélectionne le premier type d'influence par défaut
+
+df_filtre = df[(df['polluant'] == polluant_selectionne) & (df['type_influence'] == influence_selectionnee)]
+
+concentration_moyenne_globale = df_filtre['concentration_moyenne'].mean()
+concentration_maximale_globale = df_filtre['concentration_max'].max()
+nb_stations = df_filtre['code_site'].nunique()
+
+st.metric("Polluant sélectionné", polluant_selectionne)
+st.metric("Type d'influence sélectionné", influence_selectionnee)
+st.metric("Concentration moyenne globale du polluant sélectionné", f"{concentration_moyenne_globale:.2f}")
+st.metric("Concentration maximale globale du polluant sélectionné", f"{concentration_maximale_globale:.2f}")
+st.metric("Nombre de stations de mesure actives", f"{nb_stations}")
