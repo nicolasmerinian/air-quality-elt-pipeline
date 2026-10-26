@@ -47,7 +47,7 @@ if df.empty:
     st.stop()
 
 # Affiche un résumé des données pour le débogage
-# st.write(df)
+st.write(df)
 
 # --- Sidebar ---
 st.sidebar.header("Filtres")
@@ -120,4 +120,4 @@ with graph2:
         labels={"concentration_moyenne": f"Concentration ({unite})", "nom_site": "Station"}
     )
     fig_bar.update_layout(yaxis={'categoryorder':'total ascending'})
-    st.plotly_chart(fig_bar, use_container_width=True)
+    st.plotly_chart(fig_bar, width=True)
