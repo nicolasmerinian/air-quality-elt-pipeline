@@ -72,19 +72,19 @@ cd air-quality-elt-pipeline
 2. Créer et activer un environnement virtuel :
 
 ```Bash
-python -m venv venv
+py -3.12 -m venv .venv
 
 # Sur Linux / macOS :
-source venv/bin/activate
+source .venv/bin/activate
 
 # Sur Windows :
-venv\Scripts\activate
+.venv\Scripts\activate
 ```
 
 3. Installer les dépendances :
 
 ```Bash
-pip install requests duckdb prefect dbt-duckdb
+pip install -r requirements.in
 ```
 
 ---
