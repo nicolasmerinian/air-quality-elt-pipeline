@@ -96,13 +96,13 @@ pip install requests duckdb prefect dbt-duckdb
 Pour ingérer la journée d'hier et compiler tous les modèles et tests :
 
 ```Bash
-python -c "from pipeline import pipeline_complet; pipeline_complet()"
+python -c "from pipeline import flow_elt_air; flow_elt_air()"
 ```
 
 Pour rattraper une date historique spécifique (backfill) :
 
 ```Bash
-python -c "from pipeline import pipeline_complet; pipeline_complet('2026-10-15')"
+python -c "from pipeline import flow_elt_air; flow_elt_air('2026-10-15')"
 ```
 
 2. Lancer la planification quotidienne (Production locale)
