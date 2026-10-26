@@ -1,0 +1,9 @@
+# Orchestration
+prefect
+
+# Transformation & Base DuckDB
+dbt-duckdb
+duckdb
+
+# Requêtes HTTP
+requests
