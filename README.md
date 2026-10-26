@@ -34,6 +34,8 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 ├── data/
 │   ├── parquet/                  # Data Lake local (fichiers quotidiens .parquet)
 │   └── raw/                      # Archives des CSV bruts téléchargés
+├── src/    
+│   └── dashboard.py              # Dashboard Streamlit
 ├── transform/                    # Projet dbt
 │   ├── models/
 │   │   ├── staging/
@@ -121,6 +123,18 @@ python pipeline.py
 ```
 
 Le flow s'exécutera automatiquement chaque matin à 06h00.
+
+3. Pour accéder au dashboard :
+
+```Bash
+streamlit run src/dashboard.py
+```
+
+Puis dans le navigateur : 
+
+```Text
+http://localhost:8501/
+```
 
 ---
 
