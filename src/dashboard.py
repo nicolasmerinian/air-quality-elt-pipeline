@@ -47,7 +47,7 @@ if df.empty:
     st.stop()
 
 # Affiche un résumé des données pour le débogage
-st.write(df)
+# st.write(df)
 
 # --- Sidebar ---
 st.sidebar.header("Filtres")
