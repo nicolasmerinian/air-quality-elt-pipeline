@@ -89,7 +89,8 @@ def flow_elt_air(date_voulue: str | None = None):
     
     # Vérification rapide
     con = duckdb.connect(database=":memory:")
-    total = con.sql("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
+    # total = con.sql("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
+    total = con.execute("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
     con.close()
     
     print(f"Ingestion terminée. Fichier généré : {fichier_parquet}")
