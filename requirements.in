@@ -4,6 +4,12 @@ prefect
 # Transformation & Base DuckDB
 dbt-duckdb
 duckdb
+sqlalchemy<2.0.36
 
 # Requêtes HTTP
 requests
+
+# Dashboard
+pandas
+plotly
+streamlit
