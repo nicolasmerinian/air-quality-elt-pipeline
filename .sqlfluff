@@ -7,6 +7,8 @@ dialect = mysql
 # One of [raw|jinja|python|placeholder]
 templater = jinja
 
+paths = models/
+
 # Comma separated list of rules to exclude, or None
 # See https://docs.sqlfluff.com/en/stable/perma/rule_disabling.html
 # AM04 (ambiguous.column_count) and ST06 (structure.column_order) are
@@ -31,17 +33,6 @@ unwrap_wrapped_queries = True
 
 [sqlfluff:templater:jinja]
 apply_dbt_builtins = True
-# Custom Jinja delimiters (optional, defaults shown)
-# variable_start_string = {{
-# variable_end_string = }}
-# block_start_string = {%
-# block_end_string = %}
-# comment_start_string = {#
-# comment_end_string = #}
 
 [sqlfluff:rules:capitalisation.keywords]
 capitalisation_policy = upper
-
-# If using the dbt templater, we recommend setting the project dir.
-[sqlfluff:templater:dbt]
-project_dir = ./transform/
