@@ -1,7 +1,7 @@
-import streamlit as st
 import duckdb
 import pandas as pd
 import plotly.express as px
+import streamlit as st
 
 con = duckdb.connect("analytics.duckdb", read_only=True)
 

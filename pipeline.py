@@ -1,10 +1,12 @@
 import os
 import subprocess
-import requests
-from pathlib import Path
 from datetime import date, timedelta
-from prefect import flow, task
+from pathlib import Path
+
 import duckdb
+import requests
+from prefect import flow, task
+
 
 @task(
     retries=3, 

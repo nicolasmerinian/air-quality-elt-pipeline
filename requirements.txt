@@ -54,6 +54,7 @@ humanize==4.16.0
 hyperframe==6.1.0
 idna==3.20
 importlib_metadata==10.1.0
+iniconfig==2.3.1
 isodate==0.7.2
 itsdangerous==2.2.0
 Jinja2==3.1.6
@@ -100,6 +101,8 @@ pydantic_core==2.50.1
 pydeck==0.9.3
 pydocket==0.27.0
 Pygments==2.21.0
+pytest==9.1.1
+pytest-duckdb==0.1.0
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
 python-json-logger==4.2.0
@@ -121,6 +124,7 @@ rich==15.0.0
 rich-rst==2.2.0
 rpds-py==2026.9.1
 ruamel.yaml==0.19.1
+ruff==0.17.3
 semver==3.1.0
 shellingham==1.5.4
 six==1.17.0
