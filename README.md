@@ -31,11 +31,17 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 
 ```bash
 .
+├── dashboard/
+│   └── app.py                    # Dashboard Streamlit
 ├── data/
 │   ├── parquet/                  # Data Lake local (fichiers quotidiens .parquet)
 │   └── raw/                      # Archives des CSV bruts téléchargés
-├── src/
-│   └── dashboard.py              # Dashboard Streamlit
+├── pipelines/
+│   ├── __init__.py
+│   ├── __main__.py               # Pour lancer avec et sans arguments
+│   ├── extract.py                # Les tasks Prefect
+│   └── flows.py                  # Les flows Prefect
+├── tests/                        # Tests à venir
 ├── transform/                    # Projet dbt
 │   ├── models/
 │   │   ├── staging/
@@ -45,12 +51,14 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 │   │   ├── marts/
 │   │   │   └── mart_daily_pollution.sql
 │   │   └── schema.yml            # Documentation et tests génériques
-│   ├── tests/
-│   │   └── assert_positive_concentrations.sql  # Test singulier SQL
+│   ├── tests/                    # Tests singuliers SQL
+│   │   └── assert_positive_concentrations.sql
 │   ├── dbt_project.yml           # Configuration du projet dbt
 │   └── profiles.yml              # Connexion dbt à DuckDB
+├── .sqlfluff                     # Config SQLFluff
 ├── analytics.duckdb              # Base de données analytique générée par dbt
-├── pipeline.py                   # Flow d'orchestration Prefect
+├── prek.toml                     # Pre-commits hooks avec Prek
+├── pyproject.toml                # Config projet, config Ruff
 └── README.md
 ```
 
@@ -98,13 +106,13 @@ pip install -r requirements.in
 Pour ingérer la journée d'hier et compiler tous les modèles et tests :
 
 ```Bash
-python -c "from pipeline import flow_elt_air; flow_elt_air()"
+python -m pipelines
 ```
 
 Pour rattraper une date historique spécifique (backfill) :
 
 ```Bash
-python -c "from pipeline import flow_elt_air; flow_elt_air('2026-10-15')"
+python -m pipelines -d 2026-10-14
 ```
 
 2. Lancer la planification quotidienne (Production locale)
@@ -119,7 +127,7 @@ Le tableau de bord est accessible sur http://127.0.0.1:4200.
 Dans un second terminal, lancer le processus d'écoute planifié :
 
 ```Bash
-python pipeline.py
+python -m pipelines.flows
 ```
 
 Le flow s'exécutera automatiquement chaque matin à 06h00.
@@ -127,7 +135,7 @@ Le flow s'exécutera automatiquement chaque matin à 06h00.
 3. Pour accéder au dashboard :
 
 ```Bash
-streamlit run src/dashboard.py
+streamlit run dashboard/app.py
 ```
 
 Puis dans le navigateur :

@@ -48,10 +48,7 @@ if df.empty:
 st.sidebar.header("Filtres")
 
 liste_polluants = df["polluant"].dropna().unique().tolist()
-# polluant_selectionne = liste_polluants[0] # On sélectionne le premier polluant par défaut
-
 liste_influences = df["type_influence"].dropna().unique().tolist()
-# influence_selectionnee = liste_influences[0] # On sélectionne le premier type d'influence par défaut
 
 polluant_selectionne = st.sidebar.selectbox(
     "Sélectionner un polluant:", sorted(liste_polluants)
@@ -141,4 +138,4 @@ with graph2:
         },
     )
     fig_bar.update_layout(yaxis={"categoryorder": "total ascending"})
-    st.plotly_chart(fig_bar, width=True)
+    st.plotly_chart(fig_bar)

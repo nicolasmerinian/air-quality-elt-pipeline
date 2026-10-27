@@ -6,7 +6,23 @@
 Fond = pollution générale ambiante,
 Trafic = pollution liée au trafic routier,
 Industriel = pollution liée à une activité industrielle, Non renseigné
+
+-- type_implantation
+Urbaine / Périurbaine / Rurale nationale / Rurale près des villes / Rurale régionale
+
+-- code_qualite
+A = validé,
+N = non validé,
+R = rejeté
+
+-- validite
+1 = valide,
+-1 = invalide,
+4 = pré-validée
 */
+
+
+-- models/staging/stg_air_quality.sql
 
 WITH source_data AS (
     SELECT * FROM read_parquet('../data/parquet/*.parquet')
@@ -14,8 +30,8 @@ WITH source_data AS (
 
 SELECT
     -- Horodatages
-    'Date de début' AS date_debut,
-    'Date de fin' AS date_fin,
+    try_cast('Date de début' AS TIMESTAMP) AS date_debut,
+    try_cast('Date de fin' AS TIMESTAMP) AS date_fin,
 
     -- Localisation et station
     'Organisme' AS organisme,
@@ -23,7 +39,6 @@ SELECT
     'Zas' AS nom_zas,
     'code site' AS code_site,
     'nom site' AS nom_site,
-    -- Urbaine / Périurbaine / Rurale nationale / Rurale près des villes / Rurale régionale
     "type d'implantation" AS type_implantation,
     "type d'influence" AS type_influence,
 
@@ -35,16 +50,16 @@ SELECT
     'procédure de mesure' AS procedure_mesure,
     'type de valeur' AS type_valeur,
 
-    -- Valeurs numériques
-    'valeur' AS valeur,
-    'valeur brute' AS valeur_brute,
+    -- Valeurs numériques (castées en DOUBLE pour permettre les comparaisons >= 0)
+    try_cast('valeur' AS DOUBLE) AS valeur,
+    try_cast('valeur brute' AS DOUBLE) AS valeur_brute,
     'unité de mesure' AS unite_mesure,
 
     -- Métadonnées de validation LCSQA
-    'taux de saisie' AS taux_saisie,
-    'couverture temporelle' AS couverture_temporelle,
-    'couverture de données' AS couverture_donnees,
-    'code qualité' AS code_qualite, -- A = validé, N = non validé, R = rejeté / réexaminé (à vérifier)
-    'validité' AS validite -- 1 = valide, -1 = invalide, 4 = pré-validée
+    try_cast('taux de saisie' AS DOUBLE) AS taux_saisie,
+    try_cast('couverture temporelle' AS DOUBLE) AS couverture_temporelle,
+    try_cast('couverture de données' AS DOUBLE) AS couverture_donnees,
+    'code qualité' AS code_qualite,
+    try_cast('validité' AS INTEGER) AS validite
 
 FROM source_data

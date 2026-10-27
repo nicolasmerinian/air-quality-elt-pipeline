@@ -32,4 +32,5 @@ models:
       - name: type_influence
         tests:
           - accepted_values:
-              values: ['Fond', 'Industrielle', 'Trafic', 'Non renseigné']
+              arguments:
+                values: ['Fond', 'Industrielle', 'Trafic', 'Non renseigné']
