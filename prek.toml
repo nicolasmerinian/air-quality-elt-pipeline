@@ -15,7 +15,8 @@ hooks = [
 [[repos]]
 repo = "local"
 hooks = [
-    # Linter
+    {id = "sqlfluff", name = "sqlfluff", entry = "sqlfluff lint --dialect mysql", language = "system", types = ["sql"]},
+    # Linter python
     { id = "ruff-check", name = "ruff check", entry = "ruff check --fix", language = "system", types_or = ["python", "pyi"] },
     # Formateur
     { id = "ruff-format", name = "ruff format", entry = "ruff format", language = "system", types_or = ["python", "pyi", "markdown"] },

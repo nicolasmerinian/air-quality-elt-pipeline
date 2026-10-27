@@ -1,46 +1,61 @@
-with staging as (
-    select * from {{ ref('stg_air_quality') }}
+/*
+-- type_implantation
+Urbaine
+/ Périurbaine
+/ Rurale nationale
+/ Rurale près des villes
+/ Rurale régionale
+/ Non renseigné
+
+-- type_influence
+Fond = pollution générale ambiante,
+Trafic = pollution liée au trafic routier,
+Industriel = pollution liée à une activité industrielle, Non renseigné
+*/
+
+WITH staging AS (
+    SELECT * FROM {{ ref('stg_air_quality') }}
 ),
 
-cleaned as (
-    select
+cleaned AS (
+    SELECT
         -- Horodatages
         date_debut,
         date_fin,
-        cast(date_debut as date) as date_jour,
+        cast(date_debut AS date) AS date_jour,
 
         -- Géographie & Station
         code_zas,
-        coalesce(nom_zas, 'Non renseigné') as nom_zas,
+        coalesce(nom_zas, 'Non renseigné') AS nom_zas,
         code_site,
-        coalesce(nom_site, 'Non renseigné') as nom_site,
-        coalesce(type_implantation, 'Non renseigné') as type_implantation, -- Urbaine / Périurbaine / Rurale nationale / Rurale près des villes / Rurale régionale / Non renseigné
-        coalesce(type_influence, 'Non renseigné') as type_influence, -- Fond = pollution générale ambiante, Trafic = pollution liée au trafic routier, Industriel = pollution liée à une activité industrielle, Non renseigné
-
+        coalesce(nom_site, 'Non renseigné') AS nom_site,
+        --
+        coalesce(type_implantation, 'Non renseigné') AS type_implantation,
+        coalesce(type_influence, 'Non renseigné') AS type_influence,
 
         -- Mesure
         polluant,
-        coalesce(discriminant, 'N/A') as discriminant,
+        coalesce(discriminant, 'N/A') AS discriminant,
         valeur,
         unite_mesure,
         validite,
         code_qualite
 
-    from staging
-    where
+    FROM staging
+    WHERE
         -- 1. Exclure les valeurs non renseignées ou négatives (aberrations de calibration)
-        valeur is not null
-        and valeur >= 0
+        valeur IS NOT null
+        AND valeur >= 0
 
         -- 2. Conserver uniquement les données valides (1) ou pré-validées (4)
-        and validite in (1, 4)
+        AND validite IN (1, 4)
 
         -- 3. Exclure les données rejetées
-        and (code_qualite != 'R' or code_qualite is null)
+        AND (code_qualite != 'R' OR code_qualite IS null)
 )
 
 -- Déduplication de sécurité sur la clé composite de mesure
-select distinct
+SELECT DISTINCT
     date_debut,
     code_site,
     polluant,
@@ -50,4 +65,4 @@ select distinct
     type_influence,
     valeur,
     unite_mesure
-from cleaned
+FROM cleaned
