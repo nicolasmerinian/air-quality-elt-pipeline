@@ -89,6 +89,7 @@ pillow==13.0.0
 plotly==7.1.0
 pluggy==1.7.0
 prefect==3.9.0
+prek==0.5.7
 prometheus_client==0.26.0
 protobuf==6.33.6
 py-key-value-aio==0.4.6

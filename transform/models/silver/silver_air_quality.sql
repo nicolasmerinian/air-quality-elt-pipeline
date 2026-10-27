@@ -8,7 +8,7 @@ cleaned as (
         date_debut,
         date_fin,
         cast(date_debut as date) as date_jour,
-        
+
         -- Géographie & Station
         code_zas,
         coalesce(nom_zas, 'Non renseigné') as nom_zas,
@@ -16,8 +16,8 @@ cleaned as (
         coalesce(nom_site, 'Non renseigné') as nom_site,
         coalesce(type_implantation, 'Non renseigné') as type_implantation, -- Urbaine / Périurbaine / Rurale nationale / Rurale près des villes / Rurale régionale / Non renseigné
         coalesce(type_influence, 'Non renseigné') as type_influence, -- Fond = pollution générale ambiante, Trafic = pollution liée au trafic routier, Industriel = pollution liée à une activité industrielle, Non renseigné
-    
-        
+
+
         -- Mesure
         polluant,
         coalesce(discriminant, 'N/A') as discriminant,

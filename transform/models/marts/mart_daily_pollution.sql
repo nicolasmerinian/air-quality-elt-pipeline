@@ -1,4 +1,4 @@
--- Question métier : 
+-- Question métier :
 -- Quelle est la pollution journalière moyenne et maximale par station et par polluant ?
 
 with silver as (

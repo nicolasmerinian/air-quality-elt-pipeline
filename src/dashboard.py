@@ -3,9 +3,6 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-con = duckdb.connect("analytics.duckdb", read_only=True)
-
-
 # --- Configuration de la page ---
 st.set_page_config(page_title="Qualité de l'Air - INERIS", page_icon="🌬️", layout="wide")
 
@@ -33,8 +30,8 @@ def charger_donnees():
         # S'assurer que la colonne date est bien au format datetime Pandas
         df["date_mesure"] = pd.to_datetime(df["date_mesure"])
         return df
-    except Exception as e:
-        st.error(f"Erreur de connexion à la base : {e}")
+    except (duckdb.Error, KeyError) as e:
+        st.error(f"Erreur lors du chargement des données : {e}")
         return pd.DataFrame()
 
 

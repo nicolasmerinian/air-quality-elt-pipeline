@@ -48,7 +48,7 @@ def convertir_vers_parquet(chemin_csv: str, date_cible: date) -> str:
 
     # On utilise une base en mémoire temporaire
     con.sql(f"""
-        COPY (SELECT * FROM read_csv_auto('{chemin_csv}')) 
+        COPY (SELECT * FROM read_csv_auto('{chemin_csv}'))
         TO '{chemin_parquet}' (FORMAT PARQUET);
     """)
     con.close()

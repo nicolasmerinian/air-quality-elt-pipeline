@@ -34,7 +34,7 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 ├── data/
 │   ├── parquet/                  # Data Lake local (fichiers quotidiens .parquet)
 │   └── raw/                      # Archives des CSV bruts téléchargés
-├── src/    
+├── src/
 │   └── dashboard.py              # Dashboard Streamlit
 ├── transform/                    # Projet dbt
 │   ├── models/
@@ -130,7 +130,7 @@ Le flow s'exécutera automatiquement chaque matin à 06h00.
 streamlit run src/dashboard.py
 ```
 
-Puis dans le navigateur : 
+Puis dans le navigateur :
 
 ```Text
 http://localhost:8501/
@@ -173,7 +173,7 @@ import duckdb
 
 con = duckdb.connect("transform/analytics.duckdb")
 df = con.sql("""
-    SELECT 
+    SELECT
         date_mesure,
         nom_site,
         polluant,
