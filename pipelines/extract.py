@@ -45,13 +45,13 @@ def telecharger_csv(date_cible: date, dossier_dest: Path = Path("data/raw")) -> 
 @task(description="Convertit le CSV en Parquet avec DuckDB")
 def convertir_vers_parquet(
     date_cible: date,
-    chemin_source_csv: str,
+    chemin_source_csv: Path = Path("data/raw"),
     chemin_dest_parquet: Path = Path("data/parquet"),
 ) -> Path:
     chemin_dest_parquet.mkdir(parents=True, exist_ok=True)
     chemin_parquet = chemin_dest_parquet / f"FR_E2_{date_cible}.parquet"
 
-    source_str = Path(chemin_source_csv).as_posix()
+    source_str = chemin_source_csv.as_posix()
     dest_str = chemin_parquet.as_posix()
 
     print("Conversion en Parquet optimisé...")

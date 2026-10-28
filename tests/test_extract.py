@@ -1,9 +1,12 @@
+import csv
 import json
+from datetime import date
+from pathlib import Path
 
 import pytest
 from requests.exceptions import HTTPError
 
-from pipelines.extract import fetch_data_from_api
+from pipelines.extract import convertir_vers_parquet, fetch_data_from_api
 
 API_URL = "https://api.air-quality.example.com/v1/measurements"
 
@@ -45,3 +48,30 @@ def test_fetch_air_quality_error(requests_mock):
 
     with pytest.raises(HTTPError):
         fetch_data_from_api(API_URL)
+
+
+def test_save_raw_to_parquet_success(tmp_path: Path, sample_air_quality_payload):
+    # Let's try to follow the Arrange, Act, Assert pattern for clarity
+
+    # Arrange : Définition des chemins et création du CSV source
+    date_test = date(2026, 10, 28)
+    dossier_raw = tmp_path / "raw"
+    dossier_raw.mkdir(parents=True, exist_ok=True)
+    fichier_csv = dossier_raw / f"FR_E2_{date_test}.csv"
+    dossier_parquet = tmp_path / "parquet"
+
+    # Création d'un CSV temporaire pour le test
+    with Path(fichier_csv).open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=sample_air_quality_payload[0].keys())
+        writer.writeheader()
+        writer.writerows(sample_air_quality_payload)
+
+    # Act : Conversion du CSV en Parquet
+    fichier_parquet_cree = convertir_vers_parquet.fn(
+        date_cible=date_test,
+        chemin_source_csv=fichier_csv,
+        chemin_dest_parquet=dossier_parquet,
+    )
+
+    # Assert : Vérification que le fichier Parquet a été créé
+    assert fichier_parquet_cree.exists()
