@@ -75,3 +75,39 @@ def test_save_raw_to_parquet_success(tmp_path: Path, sample_air_quality_payload)
 
     # Assert : Vérification que le fichier Parquet a été créé
     assert fichier_parquet_cree.exists()
+    assert fichier_parquet_cree.name == f"FR_E2_{date_test}.parquet"
+    assert fichier_parquet_cree.parent == dossier_parquet
+    assert (
+        fichier_parquet_cree.stat().st_size > 0
+    )  # Vérifie que le fichier n'est pas vide
+
+    # Vérification du contenu du Parquet avec DuckDB
+    import duckdb
+
+    with duckdb.connect() as con:
+        resultat = con.sql(
+            f"SELECT * FROM read_parquet('{fichier_parquet_cree.as_posix()}')"
+        ).fetchall()
+
+    assert len(resultat) == 2
+    assert resultat[0][0] == "PARIS_01"
+    assert resultat[0][2] == "PM2.5"
+    assert resultat[0][3] == 14.2
+    assert resultat[1][0] == "PARIS_02"
+    assert resultat[1][2] == "NO2"
+    assert resultat[1][3] == 28.5
+    #     {
+    #         "station_id": "PARIS_01",
+    #         "timestamp": "2026-10-28T08:00:00Z",
+    #         "pollutant": "PM2.5",
+    #         "value": 14.2,
+    #         "unit": "µg/m³",
+    #     },
+    #     {
+    #         "station_id": "PARIS_02",
+    #         "timestamp": "2026-10-28T08:00:00Z",
+    #         "pollutant": "NO2",
+    #         "value": 28.5,
+    #         "unit": "µg/m³",
+    #     },
+    # ]
