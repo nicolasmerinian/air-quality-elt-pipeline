@@ -4,3 +4,7 @@ sqlfluff
 
 # Hooks
 prek
+
+# Tests
+pytest
+requests-mock

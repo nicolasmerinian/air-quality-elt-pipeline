@@ -18,3 +18,8 @@ extend-select = [
     "NPY",      # Some numpy-specific things
     "FURB",     # Suggest more idiomatic Python patterns
 ]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+pythonpath = ["."]

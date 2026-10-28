@@ -11,7 +11,7 @@ hooks = [
     { id = "check-added-large-files" },
 ]
 
-# 2. Hooks Ruff
+# 2. Hooks
 [[repos]]
 repo = "local"
 hooks = [

@@ -7,51 +7,61 @@ import requests
 from prefect import task
 
 
+# Create url to fetch data from API
+def create_api_url(date_cible: date) -> str:
+    base_url = "https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel"
+    annee = date_cible.year
+    nom_csv = f"FR_E2_{date_cible}.csv"
+    return f"{base_url}/{annee}/{nom_csv}"
+
+
+def fetch_data_from_api(api_url: str) -> bytes:
+    response = requests.get(api_url, timeout=30)
+    response.raise_for_status()
+    return response.content
+
+
 @task(
     retries=3,
     retry_delay_seconds=10,
     description="Télécharge le CSV brut depuis data.gouv",
 )
-def telecharger_csv(date_cible: date) -> str:
-    # --- 1. Paramétrage dynamique de la date ---
-    # On prend la date d'hier (J-1) car le fichier du jour même n'est peut-être
-    # pas encore déposé ou complet sur le serveur de l'INERIS.
-    base_url = "https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel"
-    annee = date_cible.year
-    nom_csv = f"FR_E2_{date_cible}.csv"
-    url = f"{base_url}/{annee}/{nom_csv}"
+def telecharger_csv(date_cible: date, dossier_dest: Path = Path("data/raw")) -> Path:
+    # On crée un sous-dossier (défault: 'data/raw') pour stocker le CSV brut
+    dossier_dest.mkdir(parents=True, exist_ok=True)
+    chemin_csv = dossier_dest / f"FR_E2_{date_cible}.csv"
 
-    # --- 2. Préparation des dossiers ---
-    # On crée un sous-dossier 'data/raw' pour stocker le CSV brut
-    Path("data/raw").mkdir(parents=True, exist_ok=True)
-    chemin_csv = f"data/raw/{nom_csv}"
-
-    # --- 3. Téléchargement du CSV ---
+    # Téléchargement du CSV
+    url = create_api_url(date_cible)
     print(f"Récupération de {url}...")
-    reponse = requests.get(url, timeout=30)
-    reponse.raise_for_status()
 
-    with Path(chemin_csv).open("wb") as f:
-        f.write(reponse.content)
+    response = fetch_data_from_api(url)
+    chemin_csv.write_bytes(response)
     print(f"CSV sauvegardé sous : {chemin_csv}")
 
     return chemin_csv
 
 
 @task(description="Convertit le CSV en Parquet avec DuckDB")
-def convertir_vers_parquet(chemin_csv: str, date_cible: date) -> str:
-    Path("data/parquet").mkdir(parents=True, exist_ok=True)
-    chemin_parquet = f"data/parquet/FR_E2_{date_cible}.parquet"
+def convertir_vers_parquet(
+    date_cible: date,
+    chemin_source_csv: str,
+    chemin_dest_parquet: Path = Path("data/parquet"),
+) -> Path:
+    chemin_dest_parquet.mkdir(parents=True, exist_ok=True)
+    chemin_parquet = chemin_dest_parquet / f"FR_E2_{date_cible}.parquet"
+
+    source_str = Path(chemin_source_csv).as_posix()
+    dest_str = chemin_parquet.as_posix()
 
     print("Conversion en Parquet optimisé...")
-    con = duckdb.connect(database=":memory:")
+    with duckdb.connect() as con:
+        con.sql(f"""
+            COPY (SELECT * FROM read_csv_auto('{source_str}'))
+            TO '{dest_str}' (FORMAT PARQUET);
+        """)
 
-    # On utilise une base en mémoire temporaire
-    con.sql(f"""
-        COPY (SELECT * FROM read_csv_auto('{chemin_csv}'))
-        TO '{chemin_parquet}' (FORMAT PARQUET);
-    """)
-    con.close()
+    print(f"Parquet sauvegardé sous : {chemin_parquet}")
 
     return chemin_parquet
 

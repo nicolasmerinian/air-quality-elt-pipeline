@@ -42,6 +42,8 @@ Le projet suit une logique **ELT** (*Extract, Load, Transform*) structurée selo
 │   ├── extract.py                # Les tasks Prefect
 │   └── flows.py                  # Les flows Prefect
 ├── tests/                        # Tests à venir
+│   ├── conftest.py               # Fixtures partagées (payloads fictifs, mocks)
+│   └── test_extract.py           # Tests unitaires de pipelines/extract.py
 ├── transform/                    # Projet dbt
 │   ├── models/
 │   │   ├── staging/

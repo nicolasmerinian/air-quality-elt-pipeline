@@ -20,13 +20,17 @@ def flow_elt_air(date_voulue: str | None = None):
     if date_voulue:
         date_cible = date.fromisoformat(date_voulue)
     else:
+        # On prend la date d'hier (J-1) car le fichier du jour même n'est peut-être
+        # pas encore déposé ou complet sur le serveur de l'INERIS.
         date_cible = date.today() - timedelta(days=1)
 
     print(f"Début de l'ingestion pour le {date_cible}")
 
     # Ingestion
     fichier_csv = telecharger_csv(date_cible)
-    fichier_parquet = convertir_vers_parquet(fichier_csv, date_cible)
+    fichier_parquet = convertir_vers_parquet(
+        date_cible=date_cible, chemin_source_csv=fichier_csv
+    )
 
     # Transformations & Qualité
     executer_dbt()
