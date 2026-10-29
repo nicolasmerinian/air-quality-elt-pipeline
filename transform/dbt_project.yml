@@ -13,6 +13,6 @@ clean-targets:
 models:
   transform:
     staging:
-      +materialized: view      # Les tables de staging restent des vues légères
+      +materialized: table      # Finalement en dur, pas de vues légères
     marts:
-      +materialized: table     # Les tables finales sont matérialisées en dur
+      +materialized: table      # Les tables finales sont matérialisées en dur

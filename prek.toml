@@ -22,5 +22,5 @@ hooks = [
     # Formateur
     { id = "ruff-format", name = "ruff format", entry = "ruff format", language = "system", types_or = ["python", "pyi", "markdown"] },
     # Pytest -v: verbose
-    { id = "pytest", name = "pytest", entry = "pytest -v", language = "system", types_or = ["python", "pyi"] },
+    { id = "pytest", name = "pytest", entry = "pytest -v", language = "system", types_or = ["python", "pyi"], pass_filenames = false },
 ]

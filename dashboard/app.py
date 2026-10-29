@@ -1,7 +1,11 @@
+from pathlib import Path
+
 import duckdb
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+
+DB_PATH = Path(__file__).resolve().parent.parent / "analytics.duckdb"
 
 # --- Configuration de la page ---
 st.set_page_config(page_title="Qualité de l'Air - INERIS", page_icon="🌬️", layout="wide")
@@ -19,7 +23,7 @@ def charger_donnees():
     try:
         # En mode read_only pour ne pas bloquer les écritures du pipeline Prefect
         # (Chemin relatif: on suppose que l'app est lancée depuis la racine du projet)
-        con = duckdb.connect("analytics.duckdb", read_only=True)
+        con = duckdb.connect(str(DB_PATH), read_only=True)
 
         # print(con.sql("SHOW ALL TABLES").df())
         # print(con.sql("SELECT table_name FROM information_schema.tables").df())
