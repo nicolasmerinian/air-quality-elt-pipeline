@@ -2,7 +2,7 @@
 # See https://prek.j178.dev for more information.
 #:schema https://www.schemastore.org/prek.json
 
-# 1. Hooks natifs intégrés à prek
+# Hooks natifs intégrés à prek
 [[repos]]
 repo = "builtin"
 hooks = [
@@ -11,7 +11,7 @@ hooks = [
     { id = "check-added-large-files" },
 ]
 
-# 2. Hooks
+# Hooks
 [[repos]]
 repo = "local"
 hooks = [
@@ -23,4 +23,6 @@ hooks = [
     { id = "ruff-format", name = "ruff format", entry = "ruff format", language = "system", types_or = ["python", "pyi", "markdown"] },
     # Pytest -v: verbose
     { id = "pytest", name = "pytest", entry = "pytest -v", language = "system", types_or = ["python", "pyi"], pass_filenames = false },
+    # Tests unitaires dbt
+    { id = "dbt-unit-tests", name = "dbt unit tests", entry = "dbt test --select test_type:unit --project-dir transform --profiles-dir transform", language = "system", types_or = ["sql", "yaml"], pass_filenames = false },
 ]

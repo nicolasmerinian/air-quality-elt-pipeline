@@ -1,0 +1,36 @@
+version: 2
+
+unit_tests:
+  - name: test_mart_daily_pollution_aggregations
+    description: "Vérifie le group by journalier, le calcul de la moyenne arrondie, le max et le décompte horaire."
+    model: mart_daily_pollution
+
+    # Les données telles qu'elles sortent de silver_air_quality
+    given:
+      - input: ref('silver_air_quality')
+        rows:
+          # Station S1, NO2, jour 1 (3 mesures à agréger (par polluant) pour vérifier avg, max, count et arrondi)
+          - {date_debut: "2026-03-01 08:00:00", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "NO2", unite_mesure: "ug/m3", valeur: 10.126}
+          - {date_debut: "2026-03-01 12:00:00", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "NO2", unite_mesure: "ug/m3", valeur: 20.454}
+          - {date_debut: "2026-03-01 18:00:00", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "NO2", unite_mesure: "ug/m3", valeur: 30.000}
+
+          # Station S1, O3, jour 1 (1 mesure pour vérifier que le GROUP BY sépare bien les polluants)
+          - {date_debut: "2026-03-01 08:00:00", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "O3", unite_mesure: "ug/m3", valeur: 45.0}
+
+          # Station S1, NO2, jour 2 (1 mesure pour vérifier que le cast(date_debut as date) sépare bien les jours)
+          - {date_debut: "2026-03-02 08:00:00", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "NO2", unite_mesure: "ug/m3", valeur: 15.0}
+
+    # Résultats agrégés attendus dans mart_daily_pollution
+    expect:
+      rows:
+        # Résultat pour S1, NO2 au 2026-03-01 :
+        # - avg = (10.126 + 20.454 + 30.000) / 3 = 60.58 / 3 = 20.1933... -> arrondi à 20.19
+        # - max = 30.00
+        # - count = 3
+        - {date_mesure: "2026-03-01", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "NO2", unite_mesure: "ug/m3", concentration_moyenne: 20.19, concentration_max: 30.00, nombre_mesures_horaires: 3}
+
+        # Résultat pour S1, O3 au 2026-03-01
+        - {date_mesure: "2026-03-01", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "O3", unite_mesure: "ug/m3", concentration_moyenne: 45.00, concentration_max: 45.00, nombre_mesures_horaires: 1}
+
+        # Résultat pour S1, NO2 au 2026-03-02
+        - {date_mesure: "2026-03-02", code_site: "S1", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", polluant: "NO2", unite_mesure: "ug/m3", concentration_moyenne: 15.00, concentration_max: 15.00, nombre_mesures_horaires: 1}

@@ -25,7 +25,7 @@ R = rejeté
 -- models/staging/stg_air_quality.sql
 
 WITH source_data AS (
-    SELECT * FROM read_parquet("../data/parquet/*.parquet")
+    SELECT * FROM read_parquet("{{ var('data_dir') }}/parquet/*.parquet")
 )
 
 SELECT

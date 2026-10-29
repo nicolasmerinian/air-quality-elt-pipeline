@@ -1,36 +1,98 @@
 version: 2
 
 models:
+  - name: stg_air_quality
+    description: "Extraction brute typée et renommée depuis les fichiers Parquet."
+    columns:
+      - name: date_debut
+        data_type: timestamp
+      - name: date_fin
+        data_type: timestamp
+      - name: code_zas
+        data_type: varchar
+      - name: nom_zas
+        data_type: varchar
+      - name: code_site
+        data_type: varchar
+      - name: nom_site
+        data_type: varchar
+      - name: type_implantation
+        data_type: varchar
+      - name: type_influence
+        data_type: varchar
+      - name: polluant
+        data_type: varchar
+      - name: discriminant
+        data_type: varchar
+      - name: valeur
+        data_type: double
+      - name: unite_mesure
+        data_type: varchar
+      - name: code_qualite
+        data_type: varchar
+      - name: validite
+        data_type: integer
+
   - name: silver_air_quality
     description: "Données nettoyées, dédupliquées et filtrées sur la validité."
     columns:
       - name: date_debut
+        data_type: timestamp
         tests:
           - not_null
       - name: code_site
+        data_type: varchar
         tests:
           - not_null
+      - name: nom_site
+        data_type: varchar
+      - name: nom_zas
+        data_type: varchar
+      - name: type_influence
+        data_type: varchar
       - name: polluant
+        data_type: varchar
         tests:
           - not_null
+      - name: discriminant
+        data_type: varchar
       - name: valeur
+        data_type: double
         tests:
           - not_null
+      - name: unite_mesure
+        data_type: varchar
 
   - name: mart_daily_pollution
     description: "Agrégations journalières par station et par polluant."
     columns:
       - name: date_mesure
+        data_type: date
         tests:
           - not_null
-      - name: concentration_moyenne
-        tests:
-          - not_null
-      - name: nombre_mesures_horaires
-        tests:
-          - not_null
+      - name: code_site
+        data_type: varchar
+      - name: nom_site
+        data_type: varchar
+      - name: nom_zas
+        data_type: varchar
       - name: type_influence
+        data_type: varchar
         tests:
           - accepted_values:
               arguments:
                 values: ['Fond', 'Industrielle', 'Trafic', 'Non renseigné']
+      - name: polluant
+        data_type: varchar
+      - name: unite_mesure
+        data_type: varchar
+      - name: concentration_moyenne
+        data_type: double
+        tests:
+          - not_null
+      - name: concentration_max
+        data_type: double
+      - name: nombre_mesures_horaires
+        data_type: bigint
+        tests:
+          - not_null

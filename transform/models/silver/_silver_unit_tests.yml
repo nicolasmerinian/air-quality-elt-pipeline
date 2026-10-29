@@ -1,0 +1,42 @@
+version: 2
+
+unit_tests:
+  - name: test_silver_air_quality_filtering_and_cleaning
+    description: "Valide les filtres d'exclusion (valeur, validite, qualite), les COALESCE et la déduplication."
+    model: silver_air_quality
+
+    given:
+      - input: ref('stg_air_quality')
+        rows:
+          # Cas 1 : Ligne nominale complète (doit passer telle quelle)
+          - {date_debut: "2026-03-01 10:00:00", code_site: "S1", polluant: "NO2", discriminant: "A", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", valeur: 24.5, unite_mesure: "ug/m3", validite: 1, code_qualite: "A"}
+
+          # Cas 2 : Valeurs par défaut via COALESCE (nulls remplacés)
+          - {date_debut: "2026-03-01 11:00:00", code_site: "S1", polluant: "NO2", discriminant: null, nom_site: null, nom_zas: null, type_influence: null, valeur: 18.0, unite_mesure: "ug/m3", validite: 4, code_qualite: null}
+
+          # Cas 3 : Rejet - Valeur négative (calibration)
+          - {date_debut: "2026-03-01 12:00:00", code_site: "S1", polluant: "NO2", discriminant: "A", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", valeur: -5.0, unite_mesure: "ug/m3", validite: 1, code_qualite: null}
+
+          # Cas 4 : Rejet - Valeur nulle
+          - {date_debut: "2026-03-01 13:00:00", code_site: "S1", polluant: "NO2", discriminant: "A", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", valeur: null, unite_mesure: "ug/m3", validite: 1, code_qualite: null}
+
+          # Cas 5 : Rejet - Validité différente de 1 ou 4 (ex: 2 = non validée)
+          - {date_debut: "2026-03-01 14:00:00", code_site: "S1", polluant: "NO2", discriminant: "A", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", valeur: 30.0, unite_mesure: "ug/m3", validite: 2, code_qualite: null}
+
+          # Cas 6 : Rejet - Donnée rejetée par la qualité ('R')
+          - {date_debut: "2026-03-01 15:00:00", code_site: "S1", polluant: "NO2", discriminant: "A", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", valeur: 22.0, unite_mesure: "ug/m3", validite: 1, code_qualite: "R"}
+
+          # Cas 7 & 8 : Doublon exact (doit être fusionné en une seule ligne via SELECT DISTINCT)
+          - {date_debut: "2026-03-01 16:00:00", code_site: "S2", polluant: "O3", discriminant: "B", nom_site: "Station Nord", nom_zas: "ZAS B", type_influence: "Urbain", valeur: 40.0, unite_mesure: "ug/m3", validite: 1, code_qualite: null}
+          - {date_debut: "2026-03-01 16:00:00", code_site: "S2", polluant: "O3", discriminant: "B", nom_site: "Station Nord", nom_zas: "ZAS B", type_influence: "Urbain", valeur: 40.0, unite_mesure: "ug/m3", validite: 1, code_qualite: null}
+
+    expect:
+      rows:
+        # Résultat du Cas 1
+        - {date_debut: "2026-03-01 10:00:00", code_site: "S1", polluant: "NO2", discriminant: "A", nom_site: "Station Centre", nom_zas: "ZAS A", type_influence: "Fond", valeur: 24.5, unite_mesure: "ug/m3"}
+
+        # Résultat du Cas 2 (vérifie la substitution par 'Non renseigné' et 'N/A')
+        - {date_debut: "2026-03-01 11:00:00", code_site: "S1", polluant: "NO2", discriminant: "N/A", nom_site: "Non renseigné", nom_zas: "Non renseigné", type_influence: "Non renseigné", valeur: 18.0, unite_mesure: "ug/m3"}
+
+        # Résultat des Cas 7 & 8 dédupliqués (1 seule ligne restante)
+        - {date_debut: "2026-03-01 16:00:00", code_site: "S2", polluant: "O3", discriminant: "B", nom_site: "Station Nord", nom_zas: "ZAS B", type_influence: "Urbain", valeur: 40.0, unite_mesure: "ug/m3"}
