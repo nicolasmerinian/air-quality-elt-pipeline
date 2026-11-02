@@ -2,7 +2,7 @@
 
 # Supported dialects https://docs.sqlfluff.com/en/stable/perma/dialects.html
 # Or run 'sqlfluff dialects'
-dialect = mysql
+dialect = duckdb
 
 # One of [raw|jinja|python|placeholder]
 templater = jinja
@@ -13,13 +13,15 @@ paths = models/
 # See https://docs.sqlfluff.com/en/stable/perma/rule_disabling.html
 # AM04 (ambiguous.column_count) and ST06 (structure.column_order) are
 # two of the more controversial rules included to illustrate usage.
-exclude_rules = ambiguous.column_count, structure.column_order
+# CV10 (conflit guillemets simples/doubles)
+# RF06 (guillemets sur colonnes sources)
+exclude_rules = ambiguous.column_count, structure.column_order, CV10, RF06
 
 # The standard max_line_length is 80 in line with the convention of
 # other tools and several style guides. Many projects however prefer
 # something a little longer.
 # Set to zero or negative to disable checks.
-max_line_length = 120
+max_line_length = 150
 
 sql_file_exts = .sql
 
@@ -33,6 +35,10 @@ unwrap_wrapped_queries = True
 
 [sqlfluff:templater:jinja]
 apply_dbt_builtins = True
+
+[sqlfluff:templater:jinja:macros]
+# Définit un substitut pour la fonction dbt env_var lors de l'analyse statique
+dbt_env_var = {% macro env_var(var_name, default="") %}{{ default }}{% endmacro %}
 
 [sqlfluff:rules:capitalisation.keywords]
 capitalisation_policy = upper

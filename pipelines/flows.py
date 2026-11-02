@@ -1,4 +1,6 @@
+import os
 from datetime import date, timedelta
+from pathlib import Path
 
 import duckdb
 from prefect import flow
@@ -37,8 +39,10 @@ def flow_elt_air(date_voulue: str | None = None):
 
     # Vérification rapide
     con = duckdb.connect(database=":memory:")
-    # total = con.sql("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
-    total = con.execute("SELECT COUNT(*) FROM 'data/parquet/*.parquet'").fetchone()[0]
+    parquet_pattern = Path(os.getenv("PARQUET_DIR", "data/parquet")).as_posix()
+    total = con.execute(
+        f"SELECT COUNT(*) FROM '{parquet_pattern}/*.parquet'"
+    ).fetchone()[0]
     con.close()
 
     print(f"Ingestion terminée. Fichier généré : {fichier_parquet}")

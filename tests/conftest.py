@@ -1,21 +1,41 @@
+# tests/conftest.py
+from pathlib import Path
+
 import pytest
+from prefect.testing.utilities import prefect_test_harness
+
+
+@pytest.fixture(scope="session", autouse=True)
+def prefect_harness():
+    """Isole Prefect dans une base temporaire en mémoire pour toute la session."""
+    with prefect_test_harness():
+        yield
 
 
 @pytest.fixture
-def sample_air_quality_payload():
-    return [
-        {
-            "station_id": "PARIS_01",
-            "timestamp": "2026-10-28T08:00:00Z",
-            "pollutant": "PM2.5",
-            "value": 14.2,
-            "unit": "µg/m³",
-        },
-        {
-            "station_id": "PARIS_02",
-            "timestamp": "2026-10-28T08:00:00Z",
-            "pollutant": "NO2",
-            "value": 28.5,
-            "unit": "µg/m³",
-        },
-    ]
+def test_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Crée l'arborescence temporaire et injecte les variables d'environnement."""
+    test_db_path = tmp_path / "test_analytics.duckdb"
+    test_data_dir = tmp_path / "data"
+    test_parquet_dir = test_data_dir / "parquet"
+    test_raw_dir = test_data_dir / "raw"
+
+    test_parquet_dir.mkdir(parents=True)
+    test_raw_dir.mkdir(parents=True)
+
+    # Conversion en .as_posix() pour éviter les problèmes d'échappement sous Windows
+    monkeypatch.setenv("DUCKDB_PATH", test_db_path.as_posix())
+    monkeypatch.setenv("RAW_DIR", test_raw_dir.as_posix())
+    monkeypatch.setenv("PARQUET_DIR", test_parquet_dir.as_posix())
+
+    return {
+        "db_path": test_db_path,
+        "parquet_dir": test_parquet_dir,
+        "raw_dir": test_raw_dir,
+    }
+
+
+@pytest.fixture
+def sample_air_quality_csv() -> bytes:
+    fixture_path = Path(__file__).parent / "fixtures" / "sample_air_quality.csv"
+    return fixture_path.read_bytes()

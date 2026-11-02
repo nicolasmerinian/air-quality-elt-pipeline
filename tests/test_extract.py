@@ -1,70 +1,74 @@
-import csv
-import json
 from datetime import date
 from pathlib import Path
 
+import duckdb
 import pytest
 from requests.exceptions import HTTPError
 
-from pipelines.extract import convertir_vers_parquet, fetch_data_from_api
+from pipelines.extract import (
+    convertir_vers_parquet,
+    create_api_url,
+    fetch_data_from_api,
+    telecharger_csv,
+)
 
-API_URL = "https://api.air-quality.example.com/v1/measurements"
-
-
-def test_fetch_air_quality_success(requests_mock, sample_air_quality_payload):
-    requests_mock.get(API_URL, json=sample_air_quality_payload, status_code=200)
-
-    raw_response = fetch_data_from_api(API_URL)
-
-    results = json.loads(raw_response.decode("utf-8"))
-
-    print(results)
-
-    assert len(results) == 2
-    assert results[0]["station_id"] == "PARIS_01"
-    assert results[1]["pollutant"] == "NO2"
+FAKE_URL = "https://api.air-quality.example.com/v1/measurements.csv"
 
 
-def test_fetch_air_quality_failure(requests_mock):
-    # Mock the API response with a 404 error
-    requests_mock.get(API_URL, status_code=404)
-
-    with pytest.raises(HTTPError):
-        fetch_data_from_api(API_URL)
-
-
-def test_fetch_air_quality_empty_response(requests_mock):
-    requests_mock.get(API_URL, json=[], status_code=200)
-
-    raw_response = fetch_data_from_api(API_URL)
-
-    results = json.loads(raw_response.decode("utf-8"))
-
-    assert len(results) == 0
+# Test de la construction de l'URL INERIS
+def test_create_api_url():
+    target_date = date(2026, 10, 28)
+    expected_url = (
+        "https://files.data.gouv.fr/ineris/lcsqa/"
+        "concentrations-de-polluants-atmospheriques-reglementes/temps-reel/"
+        "2026/FR_E2_2026-10-28.csv"
+    )
+    assert create_api_url(target_date) == expected_url
 
 
-def test_fetch_air_quality_error(requests_mock):
-    requests_mock.get(API_URL, status_code=500)
+# Tests de la fonction HTTP fetch_data_from_api
+def test_fetch_data_from_api_success(requests_mock, sample_air_quality_csv):
+    requests_mock.get(FAKE_URL, content=sample_air_quality_csv, status_code=200)
+
+    raw_response = fetch_data_from_api(FAKE_URL)
+
+    assert raw_response == sample_air_quality_csv
+    assert len(raw_response) > 0
+
+
+@pytest.mark.parametrize("status_code", [404, 500])
+def test_fetch_data_from_api_errors(requests_mock, status_code):
+    requests_mock.get(FAKE_URL, status_code=status_code)
 
     with pytest.raises(HTTPError):
-        fetch_data_from_api(API_URL)
+        fetch_data_from_api(FAKE_URL)
 
 
-def test_save_raw_to_parquet_success(tmp_path: Path, sample_air_quality_payload):
-    # Let's try to follow the Arrange, Act, Assert pattern for clarity
+# Test unitaire de la tâche Prefect telecharger_csv
+def test_telecharger_csv_success(tmp_path: Path, requests_mock, sample_air_quality_csv):
+    date_test = date(2026, 10, 28)
+    api_url = create_api_url(date_test)
 
+    requests_mock.get(api_url, content=sample_air_quality_csv, status_code=200)
+
+    # Exécution directe de la fonction sous-jacente sans orchestration lourde (.fn)
+    fichier_telecharge = telecharger_csv.fn(date_cible=date_test, dossier_dest=tmp_path)
+
+    assert fichier_telecharge.exists()
+    assert fichier_telecharge.name == f"FR_E2_{date_test}.csv"
+    assert fichier_telecharge.read_bytes() == sample_air_quality_csv
+
+
+# Test unitaire de la conversion DuckDB CSV -> Parquet
+def test_convertir_vers_parquet_success(tmp_path: Path, sample_air_quality_csv):
     # Arrange : Définition des chemins et création du CSV source
     date_test = date(2026, 10, 28)
     dossier_raw = tmp_path / "raw"
-    dossier_raw.mkdir(parents=True, exist_ok=True)
-    fichier_csv = dossier_raw / f"FR_E2_{date_test}.csv"
     dossier_parquet = tmp_path / "parquet"
+    dossier_raw.mkdir(parents=True)
 
-    # Création d'un CSV temporaire pour le test
-    with Path(fichier_csv).open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=sample_air_quality_payload[0].keys())
-        writer.writeheader()
-        writer.writerows(sample_air_quality_payload)
+    fichier_csv = dossier_raw / f"FR_E2_{date_test}.csv"
+    fichier_csv.write_bytes(sample_air_quality_csv)
 
     # Act : Conversion du CSV en Parquet
     fichier_parquet_cree = convertir_vers_parquet.fn(
@@ -76,38 +80,16 @@ def test_save_raw_to_parquet_success(tmp_path: Path, sample_air_quality_payload)
     # Assert : Vérification que le fichier Parquet a été créé
     assert fichier_parquet_cree.exists()
     assert fichier_parquet_cree.name == f"FR_E2_{date_test}.parquet"
-    assert fichier_parquet_cree.parent == dossier_parquet
-    assert (
-        fichier_parquet_cree.stat().st_size > 0
-    )  # Vérifie que le fichier n'est pas vide
+    assert fichier_parquet_cree.stat().st_size > 0
 
-    # Vérification du contenu du Parquet avec DuckDB
-    import duckdb
-
+    # Validation du schéma et du contenu avec DuckDB
     with duckdb.connect() as con:
-        resultat = con.sql(
+        donnees = con.sql(
             f"SELECT * FROM read_parquet('{fichier_parquet_cree.as_posix()}')"
         ).fetchall()
 
-    assert len(resultat) == 2
-    assert resultat[0][0] == "PARIS_01"
-    assert resultat[0][2] == "PM2.5"
-    assert resultat[0][3] == 14.2
-    assert resultat[1][0] == "PARIS_02"
-    assert resultat[1][2] == "NO2"
-    assert resultat[1][3] == 28.5
-    #     {
-    #         "station_id": "PARIS_01",
-    #         "timestamp": "2026-10-28T08:00:00Z",
-    #         "pollutant": "PM2.5",
-    #         "value": 14.2,
-    #         "unit": "µg/m³",
-    #     },
-    #     {
-    #         "station_id": "PARIS_02",
-    #         "timestamp": "2026-10-28T08:00:00Z",
-    #         "pollutant": "NO2",
-    #         "value": 28.5,
-    #         "unit": "µg/m³",
-    #     },
-    # ]
+    assert len(donnees) == 2
+    # Vérification des polluants insérés
+    polluants = [ligne[8] for ligne in donnees]  # 9e colonne : Polluant
+    assert "NO2" in polluants
+    assert "PM2.5" in polluants

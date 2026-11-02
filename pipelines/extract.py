@@ -1,3 +1,5 @@
+# pipelines/extract.py
+import os
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -7,7 +9,14 @@ import requests
 from prefect import task
 
 
-# Create url to fetch data from API
+def get_raw_dir() -> Path:
+    return Path(os.getenv("RAW_DIR", "data/raw"))
+
+
+def get_parquet_dir() -> Path:
+    return Path(os.getenv("PARQUET_DIR", "data/parquet"))
+
+
 def create_api_url(date_cible: date) -> str:
     base_url = "https://files.data.gouv.fr/ineris/lcsqa/concentrations-de-polluants-atmospheriques-reglementes/temps-reel"
     annee = date_cible.year
@@ -26,12 +35,11 @@ def fetch_data_from_api(api_url: str) -> bytes:
     retry_delay_seconds=10,
     description="Télécharge le CSV brut depuis data.gouv",
 )
-def telecharger_csv(date_cible: date, dossier_dest: Path = Path("data/raw")) -> Path:
-    # On crée un sous-dossier (défault: 'data/raw') pour stocker le CSV brut
-    dossier_dest.mkdir(parents=True, exist_ok=True)
-    chemin_csv = dossier_dest / f"FR_E2_{date_cible}.csv"
+def telecharger_csv(date_cible: date, dossier_dest: Path | None = None) -> Path:
+    dossier = dossier_dest or get_raw_dir()
+    dossier.mkdir(parents=True, exist_ok=True)
+    chemin_csv = dossier / f"FR_E2_{date_cible}.csv"
 
-    # Téléchargement du CSV
     url = create_api_url(date_cible)
     print(f"Récupération de {url}...")
 
@@ -45,11 +53,12 @@ def telecharger_csv(date_cible: date, dossier_dest: Path = Path("data/raw")) -> 
 @task(description="Convertit le CSV en Parquet avec DuckDB")
 def convertir_vers_parquet(
     date_cible: date,
-    chemin_source_csv: Path = Path("data/raw"),
-    chemin_dest_parquet: Path = Path("data/parquet"),
+    chemin_source_csv: Path,
+    chemin_dest_parquet: Path | None = None,
 ) -> Path:
-    chemin_dest_parquet.mkdir(parents=True, exist_ok=True)
-    chemin_parquet = chemin_dest_parquet / f"FR_E2_{date_cible}.parquet"
+    dossier = chemin_dest_parquet or get_parquet_dir()
+    dossier.mkdir(parents=True, exist_ok=True)
+    chemin_parquet = dossier / f"FR_E2_{date_cible}.parquet"
 
     source_str = chemin_source_csv.as_posix()
     dest_str = chemin_parquet.as_posix()
@@ -57,7 +66,17 @@ def convertir_vers_parquet(
     print("Conversion en Parquet optimisé...")
     with duckdb.connect() as con:
         con.sql(f"""
-            COPY (SELECT * FROM read_csv_auto('{source_str}'))
+            COPY (
+                SELECT * FROM read_csv(
+                    '{source_str}',
+                    delim=';',
+                    quote='"',
+                    strict_mode=false,
+                    null_padding=true,
+                    header=true,
+                    types={{'Polluant': 'VARCHAR'}}
+                )
+            )
             TO '{dest_str}' (FORMAT PARQUET);
         """)
 
@@ -71,8 +90,6 @@ def executer_dbt():
     dossier_transform = Path(__file__).parent.parent / "transform"
     print("Lancement de dbt build (modèles + tests)...")
 
-    # check=True lève une exception si un test ou un modèle échoue,
-    # ce qui permet à Prefect de marquer la tâche comme FAILED.
     subprocess.run(
         ["dbt", "build", "--profiles-dir", "."],
         cwd=dossier_transform,

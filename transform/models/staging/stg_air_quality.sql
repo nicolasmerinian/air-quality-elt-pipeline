@@ -25,7 +25,10 @@ R = rejeté
 -- models/staging/stg_air_quality.sql
 
 WITH source_data AS (
-    SELECT * FROM read_parquet("{{ var('data_dir') }}/parquet/*.parquet")
+    SELECT *
+    -- En local, dbt s'exécute dans transform/,
+    -- donc le repli par défaut est ../data/parquet/*.parquet
+    FROM read_parquet('{{ env_var("PARQUET_DIR", "../data/parquet") }}/*.parquet')
 )
 
 SELECT
@@ -34,32 +37,32 @@ SELECT
     try_cast("Date de fin" AS TIMESTAMP) AS date_fin,
 
     -- Localisation et station
-    "Organisme" AS organisme,
-    "code zas" AS code_zas,
-    "Zas" AS nom_zas,
-    "code site" AS code_site,
-    "nom site" AS nom_site,
-    "type d'implantation" AS type_implantation,
-    "type d'influence" AS type_influence,
+    cast("Organisme" AS VARCHAR) AS organisme,
+    cast("code zas" AS VARCHAR) AS code_zas,
+    cast("Zas" AS VARCHAR) AS nom_zas,
+    cast("code site" AS VARCHAR) AS code_site,
+    cast("nom site" AS VARCHAR) AS nom_site,
+    cast("type d'implantation" AS VARCHAR) AS type_implantation,
+    cast("type d'influence" AS VARCHAR) AS type_influence,
 
     -- Mesure et polluant
-    "Polluant" AS polluant,
-    "discriminant" AS discriminant,
-    "Réglementaire" AS reglementaire,
-    "type d'évaluation" AS type_evaluation,
-    "procédure de mesure" AS procedure_mesure,
-    "type de valeur" AS type_valeur,
+    cast("Polluant" AS VARCHAR) AS polluant,
+    cast("discriminant" AS VARCHAR) AS discriminant,
+    cast("Réglementaire" AS VARCHAR) AS reglementaire,
+    cast("type d'évaluation" AS VARCHAR) AS type_evaluation,
+    cast("procédure de mesure" AS VARCHAR) AS procedure_mesure,
+    cast("type de valeur" AS VARCHAR) AS type_valeur,
 
     -- Valeurs numériques (castées en DOUBLE pour permettre les comparaisons >= 0)
     try_cast("valeur" AS DOUBLE) AS valeur,
     try_cast("valeur brute" AS DOUBLE) AS valeur_brute,
-    "unité de mesure" AS unite_mesure,
+    cast("unité de mesure" AS VARCHAR) AS unite_mesure,
 
     -- Métadonnées de validation LCSQA
     try_cast("taux de saisie" AS DOUBLE) AS taux_saisie,
     try_cast("couverture temporelle" AS DOUBLE) AS couverture_temporelle,
     try_cast("couverture de données" AS DOUBLE) AS couverture_donnees,
-    "code qualité" AS code_qualite,
+    cast("code qualité" AS VARCHAR) AS code_qualite,
     try_cast("validité" AS INTEGER) AS validite
 
 FROM source_data
